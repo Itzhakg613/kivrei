@@ -310,7 +310,8 @@ map.on('zoomend',tips);tips();
 map.on('click',()=>{if($('sheet').classList.contains('open'))close()});
 
 /* photos Wikipédia */
-let photos=store.get('kv-photos-v1')||{};
+const BAD=['Akiva.png','C+B-Tombs-Fig3-TombOfTheProphets.PNG','PikiWiki_Israel_48838_Religion_in_Israel.jpg','NiniveNabiYunisOutside.jpg'];
+let photos=store.get('kv-photos-v2')||{};
 async function loadPhotos(){
   if(photos._t&&Date.now()-photos._t<7*864e5)return;
   const want={he:new Set(),en:new Set()};WP.forEach(c=>c.forEach(s=>{const [l,t]=[s.slice(0,2),s.slice(3)];want[l].add(t)}));
@@ -323,12 +324,12 @@ async function loadPhotos(){
         const u=`https://${l}.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=pageimages&piprop=thumbnail|name&pithumbsize=900&titles=`+encodeURIComponent(part.join('|'));
         const j=await (await fetch(u)).json(),q=j.query||{},pages=Object.values(q.pages||{});
         for(const t of part){let x=t;for(const n of q.normalized||[])if(n.from===x)x=n.to;for(const r of q.redirects||[])if(r.from===x)x=r.to;
-          const p=pages.find(p=>p.title===x);if(p&&p.thumbnail&&/\.(jpe?g|png|webp)$/i.test(p.pageimage||''))found[l+':'+t]={src:p.thumbnail.source,file:p.pageimage,lang:l,page:x}}
+          const p=pages.find(p=>p.title===x);if(p&&p.thumbnail&&/\.(jpe?g|png|webp)$/i.test(p.pageimage||'')&&!BAD.includes(p.pageimage))found[l+':'+t]={src:p.thumbnail.source,file:p.pageimage,lang:l,page:x}}
       }catch(_){}
     }
   }
   const out={_t:Date.now()};WP.forEach((c,i)=>{for(const s of c)if(found[s]){out[i]=found[s];break}});
-  if(Object.keys(out).length>1){photos=out;store.set('kv-photos-v1',out);renderList()}
+  if(Object.keys(out).length>1){photos=out;store.set('kv-photos-v2',out);renderList()}
 }
 const thumb=(i,id)=>photos[i]?`<img src="${esc(photos[i].src)}" alt="" loading="lazy">`:scene(T[i],i,id);
 
