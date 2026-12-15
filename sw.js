@@ -1,4 +1,4 @@
-const V='kivrei-v1';
+const V='kivrei-v2';
 const SHELL=['./','index.html','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png',
 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css','https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js',
 'https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.min.css','https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.min.js'];
@@ -8,7 +8,7 @@ async function trim(name,max){const c=await caches.open(name),ks=await c.keys();
 self.addEventListener('fetch',e=>{
   const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);
   if(u.hostname.endsWith('wikipedia.org')&&u.pathname.includes('api.php'))return;
-  const runtime=u.hostname.endsWith('cartocdn.com')||u.hostname==='upload.wikimedia.org'||u.hostname.endsWith('gstatic.com')||u.hostname.endsWith('googleapis.com');
+  const runtime=u.hostname.endsWith('openstreetmap.org')||u.hostname==='upload.wikimedia.org'||u.hostname.endsWith('gstatic.com')||u.hostname.endsWith('googleapis.com');
   if(runtime){
     const name=V+'-rt';
     e.respondWith(caches.open(name).then(async c=>{const hit=await c.match(r);const net=fetch(r).then(res=>{if(res.ok||res.type==='opaque'){c.put(r,res.clone());trim(name,600)}return res}).catch(()=>hit);return hit||net}));

@@ -14,4 +14,4 @@ Webapp (PWA) : carte des tombeaux de tsadikim en Israël, avec fiche, hiloula, p
 ## Modifier les lieux
 Les lieux sont dans `index.html`, tableau `T`. Les titres Wikipédia utilisés pour les photos sont dans le tableau `WP` (même ordre).
 
-Fond de carte : © OpenStreetMap, © CARTO. Photos : Wikipédia / Wikimedia Commons.
+Fond de carte : © OpenStreetMap. Photos : Wikipédia / Wikimedia Commons.

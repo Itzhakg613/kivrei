@@ -298,7 +298,7 @@ $('sub').textContent=T.length+' lieux saints, de Meron à Netivot';
 /* carte */
 const map=L.map('map',{zoomControl:false,attributionControl:true,minZoom:7,maxZoom:18}).setView([32.25,35.1],8);
 L.control.zoom({position:'topright'}).addTo(map);
-L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'}).addTo(map);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
 const cluster=L.markerClusterGroup({showCoverageOnHover:false,maxClusterRadius:42,spiderfyOnMaxZoom:true,iconCreateFunction:c=>L.divIcon({html:`<span class="cl">${c.getChildCount()}</span>`,className:'',iconSize:[42,42]})});
 const icon=L.divIcon({html:'<span class="pn"></span>',className:'pw',iconSize:[30,30],iconAnchor:[15,38],tooltipAnchor:[14,-22]});
 const M=T.map((t,i)=>{const m=L.marker([t[5],t[6]],{icon,title:t[2],keyboard:true});m.bindTooltip(t[1],{permanent:true,direction:'right',className:'tt'});m.on('click',()=>open(i,false));return m});
