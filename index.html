@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kivrei Tsadikim</title>
+<meta name="description" content="Carte des tombeaux de tsadikim en Israël : fiches, hiloulot, photos et itinéraire Waze.">
+<meta name="theme-color" content="#0e2c74">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kivrei">
+<meta property="og:title" content="Kivrei Tsadikim — la carte">
+<meta property="og:description" content="Les tombeaux de tsadikim en Israël, avec l'histoire, la hiloula et l'itinéraire Waze.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=Suez+One&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.min.css">
+<style>
+:root{color-scheme:light;--ink:#14203a;--mut:#5d6782;--tk:#163d96;--tkd:#0e2c74;--fl:#ef5a24;--soft:#f4f1ea;--rule:#e6e1d6;--st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:#e9e4d8;color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr);height:100dvh}
+h1,h2,h3{font-family:"Suez One",Rubik,serif;font-weight:400;line-height:1.08;margin:0}
+button{font:inherit;cursor:pointer;color:inherit}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--fl);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+header{background:var(--tkd);color:#fff;padding:calc(12px + var(--st)) 14px 10px;position:relative;z-index:1001;box-shadow:0 6px 18px rgba(4,14,40,.25)}
+.top{display:flex;align-items:center;gap:8px}
+.top h1{font-size:clamp(22px,6vw,34px);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:440px){.top h1 small{display:none!important}.hb{padding:0 12px}}
+.top h1 small{display:block;font:400 13px/1.3 Rubik,sans-serif;color:#b9c9f2;margin-top:3px}
+.hb{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:22px;border:0;font-weight:700;font-size:14px}
+.hb svg{width:18px;height:18px}
+.hb.near{background:var(--fl);color:#fff}
+.hb.list{background:#fff;color:var(--tkd)}
+.chips{display:flex;gap:8px;overflow-x:auto;margin:10px -14px 0;padding:0 14px 2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;min-height:38px;padding:0 14px;border-radius:19px;border:1.5px solid rgba(255,255,255,.3);background:transparent;color:#e6ecff;font-size:14px;font-weight:500}
+.chips button[aria-pressed=true]{background:#fff;border-color:#fff;color:var(--tkd)}
+
+main{position:relative}
+#map{position:absolute;inset:0;background:#e9e4d8}
+.leaflet-container{font-family:Rubik,sans-serif}
+.pn{display:block;width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--fl);border:3px solid #fff;box-shadow:-1px 2px 5px rgba(40,20,0,.45);transition:transform .2s}
+.pn::after{content:"";position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-4.5px;border-radius:50%;background:#fff}
+.on .pn{background:var(--tk);transform:rotate(-45deg) scale(1.3)}
+.cl{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:var(--tk);color:#fff;font-weight:700;font-size:15px;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.leaflet-tooltip.tt{background:rgba(255,255,255,.95);border:0;box-shadow:0 1px 4px rgba(0,0,0,.25);font-weight:700;font-size:12.5px;color:var(--ink);padding:2px 8px;border-radius:8px}
+.leaflet-tooltip.tt::before{display:none}
+.notips .leaflet-tooltip.tt{display:none}
+.me{display:block;width:18px;height:18px;border-radius:50%;background:#1e88ff;border:3px solid #fff;box-shadow:0 0 0 6px rgba(30,136,255,.25)}
+.toast{position:absolute;left:50%;bottom:calc(18px + var(--sb));transform:translateX(-50%);z-index:999;background:rgba(10,24,60,.86);color:#fff;padding:9px 16px;border-radius:20px;font-size:14px;max-width:calc(100% - 32px);text-align:center;transition:opacity .3s;pointer-events:none}
+
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:1002;background:#fff;border-radius:22px 22px 0 0;box-shadow:0 -10px 40px rgba(4,14,40,.35);max-height:84dvh;overflow-y:auto;overscroll-behavior:contain;transform:translateY(105%);transition:transform .32s cubic-bezier(.2,.8,.2,1);padding-bottom:var(--sb)}
+.sheet.open{transform:none}
+@media(min-width:900px){.sheet{left:auto;top:110px;right:16px;bottom:16px;width:420px;max-height:none;border-radius:22px;transform:translateX(calc(100% + 30px))}}
+.grab{position:sticky;top:0;height:0;z-index:2}
+.x{position:absolute;right:12px;top:12px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.94);color:#14203a;font-size:22px;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.hero{position:relative;aspect-ratio:16/9;max-height:260px;width:100%;overflow:hidden;border-radius:22px 22px 0 0;background:var(--soft)}
+.hero svg,.hero img{display:block;width:100%;height:100%;object-fit:cover}
+.hero .cr{position:absolute;left:10px;bottom:8px;font-size:12px;color:#fff;background:rgba(0,0,0,.45);padding:2px 9px;border-radius:10px;text-decoration:none}
+.bd{padding:18px 20px 26px}
+.rg{font-size:13px;font-weight:700;color:var(--fl)}
+.bd h2{font-size:clamp(25px,6.5vw,30px);margin-top:4px}
+.he{font-family:"Suez One",Rubik,sans-serif;font-size:20px;color:var(--mut);margin-top:6px}
+.facts{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+.facts span{background:var(--soft);border-radius:10px;padding:6px 11px;font-size:14px}
+.facts .hl{background:#fde7dc;color:#9a3410;font-weight:700}
+.facts .km{background:#e3eeff;color:#0e3f99;font-weight:700}
+.bd p{margin:12px 0 0;max-width:62ch}
+.note{border-left:3px solid var(--fl);padding-left:12px;color:var(--mut);font-size:15px}
+.go{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px}
+.go a,.go button{display:flex;align-items:center;justify-content:center;gap:10px;min-height:46px;border-radius:14px;text-decoration:none;font-weight:700;font-size:15px;border:1.5px solid var(--rule);background:#fff;color:var(--ink)}
+.go .wz{grid-column:1/-1;min-height:56px;font-size:18px;background:#33ccff;border-color:#33ccff;color:#062b3a}
+.go svg{width:22px;height:22px}
+
+.lp{position:fixed;inset:0;z-index:1003;background:#fff;display:flex;flex-direction:column;transform:translateY(100%);transition:transform .32s cubic-bezier(.2,.8,.2,1);padding-top:var(--st)}
+.lp.open{transform:none}
+@media(min-width:900px){.lp{inset:110px auto 16px 16px;width:420px;border-radius:22px;box-shadow:0 10px 40px rgba(0,0,0,.3);transform:translateX(calc(-100% - 30px));padding-top:0}}
+.lh{display:flex;align-items:center;gap:12px;padding:16px 16px 10px}
+.lh h2{flex:1;font-size:28px}
+.lh .x{position:static;background:var(--soft);box-shadow:none}
+.srch{margin:0 16px 8px;font:inherit;font-size:16px;min-height:48px;padding:0 14px;border-radius:12px;border:1.5px solid var(--rule);background:var(--soft);color:var(--ink)}
+#groups{overflow-y:auto;padding:0 16px calc(30px + var(--sb));flex:1}
+.grp h3{font-size:20px;margin:22px 0 4px;color:var(--tk)}
+.it{all:unset;box-sizing:border-box;display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;padding:10px 0;border-top:1px solid var(--rule);cursor:pointer}
+.it:focus-visible{outline:3px solid var(--fl)}
+.it .th{width:56px;height:56px;border-radius:12px;overflow:hidden;background:var(--soft)}
+.it .th svg,.it .th img{width:100%;height:100%;display:block;object-fit:cover}
+.it b{display:block;font-size:16px;line-height:1.3}
+.it i{font-style:normal;color:var(--mut);font-size:14px}
+.it .d{font-weight:700;color:#0e3f99;font-size:14px;white-space:nowrap}
+.empty{color:var(--mut);padding:20px 0}
+.foot{color:var(--mut);font-size:13px;margin-top:26px;line-height:1.5}
+
+.inst{position:fixed;left:12px;right:12px;bottom:calc(12px + var(--sb));z-index:1004;background:#fff;border-radius:18px;box-shadow:0 8px 30px rgba(0,0,0,.3);padding:14px 14px 14px 16px;display:none;align-items:center;gap:12px}
+.inst.show{display:flex}
+.inst img{width:44px;height:44px;border-radius:10px;flex:none}
+.inst div{flex:1;font-size:14px;line-height:1.4}
+.inst b{display:block;font-size:15px}
+.inst .ok{min-height:44px;padding:0 14px;border-radius:12px;border:0;background:var(--tkd);color:#fff;font-weight:700}
+.inst .no{width:36px;height:44px;border:0;background:none;font-size:20px;color:var(--mut)}
+@media(min-width:900px){.inst{left:auto;width:380px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>Kivrei Tsadikim<small id="sub">Les lieux saints d'Israël</small></h1>
+    <button class="hb near" id="near" aria-label="Kivrei près de moi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><span>Près de moi</span></button>
+    <button class="hb list" id="openList">Liste</button>
+  </div>
+  <div class="chips" id="chips"></div>
+</header>
+<main>
+  <div id="map" aria-label="Carte des kivrei tsadikim"></div>
+  <div class="toast" id="toast">Touche une épingle pour ouvrir la fiche</div>
+</main>
+<aside class="sheet" id="sheet" aria-live="polite" aria-label="Fiche du kever"></aside>
+<section class="lp" id="lp" aria-label="Liste des kivrei tsadikim">
+  <div class="lh"><h2 id="lt">Tous les lieux</h2><button class="x" id="closeList" aria-label="Fermer la liste">×</button></div>
+  <input class="srch" id="q" type="search" placeholder="Chercher : Rambam, צפת, Hébron…" aria-label="Chercher un tsadik ou un lieu">
+  <div id="groups"></div>
+</section>
+<div class="inst" id="inst" role="dialog" aria-label="Installer l'appli">
+  <img src="icons/icon-192.png" alt="">
+  <div><b>Installer Kivrei</b><span id="instTxt">Ajoute l'appli sur ton écran d'accueil.</span></div>
+  <button class="ok" id="instOk">Installer</button><button class="no" id="instNo" aria-label="Plus tard">×</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.min.js"></script>
+<script>
+{
+const R={hg:'Haute Galilée',kn:'Tibériade & Kinneret',gc:'Basse Galilée',ce:'Centre',jl:'Jérusalem',ys:'Judée-Samarie',ng:'Néguev'};
+const T=[
+['hg','Rashbi','Rabbi Shimon bar Yohaï et Rabbi Elazar','רבי שמעון בר יוחאי ורבי אלעזר בנו','Meron',32.9806,35.4395,'18 Iyar · Lag BaOmer',
+'Tanna du IIᵉ siècle et grand élève de Rabbi Akiva. Pour échapper aux Romains, il se cacha treize ans dans une grotte avec son fils Rabbi Elazar, à étudier la Torah. La tradition lui attribue l\'enseignement du Zohar. Son fils, lui aussi tanna, repose à ses côtés.',
+'Le plus grand pèlerinage du pays : à Lag BaOmer, des centaines de milliers de personnes et les feux de Meron.','ציון רשב"י מירון','dome:w'],
+['hg','Hillel & Shammaï','Hillel et Shammaï','הלל ושמאי','Meron',32.9826,35.4352,'',
+'Les deux grands maîtres de la fin de l\'époque du Second Temple, fondateurs de Beit Hillel et de Beit Shammaï, dont les débats traversent toute la Michna. Hillel est resté le modèle de la douceur et de la patience : « Ce qui t\'est haïssable, ne le fais pas à ton prochain. »',
+'Dans une grotte sur la pente, un peu au-dessus du tombeau de Rashbi.','קבר הלל ושמאי מירון','cave'],
+['hg','R. Yohanan HaSandlar','Rabbi Yohanan HaSandlar','רבי יוחנן הסנדלר','Meron',32.9812,35.4412,'',
+'Tanna, élève de Rabbi Akiva, cordonnier de métier, d\'où son nom. Selon le Talmud de Jérusalem, il se fit passer pour un colporteur devant la prison où les Romains détenaient Rabbi Akiva, afin de recevoir encore ses enseignements.',
+'À quelques pas du tombeau de Rashbi.','קבר רבי יוחנן הסנדלר מירון','dome:w'],
+['hg','Kabbalistes de Safed','L\'Arizal, Rabbi Yossef Karo, le Ramak, Rabbi Shlomo Alkabetz, l\'Alshich','האר"י הקדוש, מרן הבית יוסף, הרמ"ק, רבי שלמה אלקבץ, האלשיך','Vieux cimetière de Safed',32.9646,35.4912,'Ari 5 Av · Maran 13 Nissan · Ramak 23 Tamouz',
+'Au XVIᵉ siècle, Safed devint le cœur de la kabbale. L\'Arizal y fonda en deux ans à peine la kabbale lourianique, Rabbi Yossef Karo y rédigea le Choulhan Aroukh, le Ramak y ordonna la pensée kabbalistique et Rabbi Shlomo Alkabetz y composa Lekha Dodi. Tous reposent dans le même cimetière, aux tombes peintes en bleu.',
+'Sur la pente ouest de la vieille ville. Le mikvé de l\'Ari se trouve juste au-dessus.','בית העלמין העתיק צפת','graves:b'],
+['hg','R. Yossi Banaa','Rabbi Yossi Banaa','רבי יוסי בנאה','Safed, vieille ville',32.9668,35.4958,'',
+'Sage de l\'époque talmudique selon la tradition de Safed, qui le surnomme « le tsadik blanc ». Son tombeau, dans une petite cour du quartier ancien, est un lieu de prière fréquenté par les habitants de la ville.',
+'','קבר רבי יוסי בנאה צפת','dome:b'],
+['hg','R. Yonatan ben Ouziel','Rabbi Yonatan ben Ouziel','רבי יונתן בן עוזיאל','Amouka',33.0035,35.5205,'',
+'Le plus grand des élèves de Hillel l\'Ancien et l\'auteur du Targoum araméen des Prophètes. Le Talmud raconte que, lorsqu\'il étudiait, les oiseaux qui passaient au-dessus de lui étaient consumés. Selon la tradition, il ne se maria pas.',
+'On vient y prier pour trouver son conjoint, souvent en s\'engageant à revenir après le mariage.','ציון רבי יונתן בן עוזיאל עמוקה','trees'],
+['hg','R. Yehouda bar Ilaï','Rabbi Yehouda bar Ilaï','רבי יהודה בר אלעאי','Ein Zeitim',32.9935,35.4990,'',
+'Tanna, l\'un des cinq élèves de Rabbi Akiva qui relevèrent la Torah après la mort des 24 000 disciples. Le « Rabbi Yehouda » cité sans autre précision dans la Michna, c\'est lui : il est l\'un des sages les plus souvent mentionnés.',
+'Dans la forêt d\'Ein Zeitim, juste au nord de Safed.','קבר רבי יהודה בר אילעאי עין זיתים','dome:w'],
+['hg','R. Yossi HaGlili','Rabbi Yossi HaGlili','רבי יוסי הגלילי','Dalton',33.0150,35.4840,'',
+'Tanna contemporain de Rabbi Akiva, originaire de Galilée. Ses discussions avec Rabbi Akiva et Rabbi Tarfon dans la Michna et la Guemara montrent un maître à l\'esprit vif et indépendant.',
+'','קבר רבי יוסי הגלילי דלתון','dome:w'],
+['hg','Shmaya & Avtalyon','Shmaya et Avtalyon','שמעיה ואבטליון','Jish (Gouch Halav)',33.0225,35.4470,'',
+'Les deux chefs du Sanhédrin au Iᵉʳ siècle avant l\'ère commune, et les maîtres de Hillel et de Shammaï. Le Talmud raconte que le jeune Hillel, trop pauvre pour payer l\'entrée, monta sur le toit pour les entendre et y passa une nuit de neige.',
+'','קבר שמעיה ואבטליון גוש חלב','cave'],
+['hg','Honi HaMe\'aguel','Honi HaMe\'aguel et ses petits-fils','חוני המעגל','Hatzor HaGlilit',32.9790,35.5450,'',
+'Au Iᵉʳ siècle avant l\'ère commune, lors d\'une sécheresse, il traça un cercle autour de lui et refusa d\'en sortir tant que la pluie ne tomberait pas. Le Talmud raconte aussi qu\'il dormit soixante-dix ans. Ses petits-fils, Abba Hilkiya et Hanan HaNehba, étaient eux aussi connus pour leurs prières pour la pluie.',
+'On y prie traditionnellement pour la pluie.','קבר חוני המעגל חצור הגלילית','dome:w'],
+['kn','Rambam','Le Rambam, Rabbi Yohanan ben Zakaï et le Shlah HaKadosh','הרמב"ם, רבי יוחנן בן זכאי, השל"ה הקדוש','Tibériade, centre-ville',32.7925,35.5355,'Rambam · 20 Tevet',
+'Rabbi Moshe ben Maïmon (1138-1204), né à Cordoue et médecin au Caire, auteur du Michné Torah et du Guide des égarés. Selon la tradition, son corps fut porté jusqu\'à Tibériade. Tout près reposent Rabbi Yohanan ben Zakaï, qui sauva la Torah en fondant Yavné après la destruction du Temple, et le Shlah HaKadosh.',
+'En plein centre, à quelques minutes à pied du lac.','קבר הרמב"ם טבריה','arches'],
+['kn','Rabbi Akiva','Rabbi Akiva','רבי עקיבא','Tibériade, sur la colline',32.7890,35.5230,'',
+'Berger illettré, il commença à étudier à quarante ans, poussé par son épouse Rachel, et devint le plus grand sage de sa génération, avec 24 000 élèves. Il mourut en martyr sous les Romains en prononçant le Chema Israël.',
+'Sur les hauteurs à l\'ouest de la ville, avec une belle vue sur le lac.','קבר רבי עקיבא טבריה','dome:w'],
+['kn','Ramhal','Le Ramhal, Rabbi Moshe Haïm Luzzatto','הרמח"ל','Tibériade',32.7872,35.5252,'26 Iyar',
+'Kabbaliste et penseur né à Padoue en 1707, auteur du Messilat Yecharim, le grand classique du travail sur soi. Monté en Erets Israël, il mourut de la peste à Acre en 1746 ; selon la tradition, il fut enterré à Tibériade près de Rabbi Akiva.',
+'','קבר הרמח"ל טבריה','graves:w'],
+['kn','Kever HaImahot','Kever HaImahot','קבר האמהות','Tibériade',32.7855,35.5285,'',
+'Selon une tradition de Tibériade, plusieurs femmes de la Bible reposent ici, dont Bilha et Zilpa, les mères de quatre tribus, et Yokheved, la mère de Moshe.',
+'Lieu de prière fréquenté surtout par les femmes.','קבר האמהות טבריה','dome:w'],
+['kn','R. Meïr Baal HaNess','Rabbi Meïr Baal HaNess','רבי מאיר בעל הנס','Tibériade, au sud',32.7640,35.5480,'14 Iyar · Pessah Sheni',
+'Tanna, élève de Rabbi Akiva et époux de Brouria. On l\'appelle « maître du miracle » depuis qu\'il sauva sa belle-sœur en invoquant « Dieu de Meïr, réponds-moi ». La tradition dit qu\'il repose debout, ayant juré de ne pas s\'allonger avant la venue du Machia\'h.',
+'On y donne la tsedaka en disant « Elaha deMeïr anéni ». Près des sources chaudes de Hamat Tveria.','ציון רבי מאיר בעל הנס טבריה','dome:b'],
+['kn','Habakouk HaNavi','Habakouk HaNavi','חבקוק הנביא','Houkok',32.8840,35.4940,'',
+'L\'un des douze petits prophètes, auteur du verset « Le juste vivra par sa foi ». Une tradition ancienne place son tombeau ici, sur les collines au-dessus du Kinneret.',
+'','קבר חבקוק הנביא חוקוק','dome:w'],
+['gc','R. Hanina ben Dossa','Rabbi Hanina ben Dossa','רבי חנינא בן דוסא','Arraba',32.8510,35.3380,'',
+'Tanna du Iᵉʳ siècle, célèbre pour la force de ses prières pour les malades. Une voix céleste disait de lui : « Le monde entier est nourri grâce à Hanina mon fils, et lui se contente d\'une mesure de caroubes d\'un Chabbat à l\'autre. »',
+'','קבר רבי חנינא בן דוסא עראבה','dome:w'],
+['gc','Yona HaNavi','Yona HaNavi','יונה הנביא','Mashhad, près de Tsipori',32.7370,35.3220,'',
+'Le prophète envoyé à Ninive, avalé par un grand poisson après avoir tenté de fuir sa mission. On lit son livre à Min\'ha de Yom Kippour. La Bible le dit originaire de Gat-Hefer, que la tradition situe ici.',
+'Un des lieux que la tradition attribue au prophète.','קבר יונה הנביא משהד','tower'],
+['gc','Rabbi Yehouda HaNassi','Rabbi Yehouda HaNassi','רבי יהודה הנשיא','Beit Shearim',32.7020,35.1270,'15 Kislev',
+'« Rabbénou HaKadosh », chef du peuple juif vers l\'an 200 et rédacteur de la Michna, base de tout le Talmud. Il vécut à Beit Shearim puis à Tsipori, et fut enterré dans les catacombes de Beit Shearim avec ses fils.',
+'Dans le parc national des catacombes de Beit Shearim (entrée payante).','קבר רבי יהודה הנשיא בית שערים','cave'],
+['ce','Hazon Ish & Steipler','Le Hazon Ish, le Steipler et Rav Haïm Kanievsky','החזון איש, הסטייפלר, רבי חיים קנייבסקי','Cimetière Zikhron Meïr, Bnei Brak',32.0937,34.8390,'Hazon Ish · 15 Heshvan',
+'Rabbi Avraham Yeshayahou Karelitz, le Hazon Ish (1878-1953), arrivé de Vilna en 1933, a bâti le monde des yeshivot en Israël. À côté reposent son beau-frère le Steipler, auteur du Kehilot Yaakov, et le fils de celui-ci, Rav Haïm Kanievsky (1928-2022), connu pour sa connaissance encyclopédique de la Torah.',
+'','קבר החזון איש בני ברק','graves:w'],
+['ce','Binyamin','Binyamin ben Yaakov','בנימין בן יעקב','Kfar Saba',32.1830,34.9400,'',
+'Le plus jeune fils de Yaakov, le seul né en Erets Israël, et le frère de Yossef par leur mère Rachel. Une tradition place son tombeau à Kfar Saba.',
+'','קבר בנימין בן יעקב כפר סבא','dome:w'],
+['ce','Rabban Gamliel','Rabban Gamliel de Yavné','רבן גמליאל','Yavné',31.8780,34.7420,'',
+'Président du Sanhédrin après la destruction du Second Temple. Sous sa direction, les sages de Yavné fixèrent le texte de la Amida et réorganisèrent la vie juive sans Temple.',
+'','קבר רבן גמליאל יבנה','dome:w'],
+['ce','Shimshon','Shimshon HaGuibor et Manoah','שמשון הגיבור ומנוח','Tel Tsora',31.7760,34.9830,'',
+'Juge d\'Israël de la tribu de Dan, d\'une force légendaire. La Bible dit qu\'il fut enterré « entre Tsora et Eshtaol, dans le tombeau de Manoah son père ».',
+'Belle vue sur la vallée de Sorek.','קבר שמשון הגיבור תל צרעה','dome:w'],
+['ce','Dan ben Yaakov','Dan ben Yaakov','דן בן יעקב','Près d\'Eshtaol',31.7950,35.0100,'',
+'Le cinquième fils de Yaakov, fils de Bilha, à l\'origine de la tribu de Dan, dont le premier territoire se trouvait ici, autour de Tsora et d\'Eshtaol.',
+'','קבר דן בן יעקב אשתאול','dome:w'],
+['jl','David HaMelekh','David HaMelekh','דוד המלך','Mont Sion',31.7717,35.2292,'Chavouot',
+'Roi d\'Israël, auteur des Psaumes et père de Shlomo. Selon la tradition, il naquit et mourut à Chavouot. La Bible le dit enterré dans la Cité de David ; le lieu du mont Sion est vénéré comme son tombeau depuis le Moyen Âge.',
+'Juste à l\'extérieur des remparts, près de la porte de Sion.','קבר דוד המלך הר ציון','arches'],
+['jl','Shimon HaTsadik','Shimon HaTsadik','שמעון הצדיק','Quartier Shimon HaTsadik',31.7920,35.2310,'',
+'Grand-prêtre au début de l\'époque du Second Temple et l\'un des derniers de la Grande Assemblée. Les Pirkei Avot citent son enseignement : le monde repose sur trois choses, la Torah, le service divin et la bienfaisance.',
+'On y fait traditionnellement la première coupe de cheveux (halaké) des garçons.','קבר שמעון הצדיק ירושלים','cave'],
+['jl','Mont des Oliviers','Le Ohr HaHaïm, Rav Kook, le Rashash, Rabbi Ovadia de Bartenura','האור החיים, הרב קוק, הרש"ש, רבי עובדיה מברטנורא','Mont des Oliviers',31.7775,35.2430,'Ohr HaHaïm 15 Tamouz · Rav Kook 3 Eloul',
+'Le plus ancien cimetière juif encore en usage, face au mont du Temple. Y reposent le Ohr HaHaïm, Rabbi Haïm ben Attar venu du Maroc, Rav Kook, premier grand rabbin ashkénaze du pays, le Rashash, maître de la kabbale à Jérusalem, et Rabbi Ovadia de Bartenura, le commentateur de la Michna.',
+'','קבר האור החיים הר הזיתים','graves:w'],
+['jl','Haggaï, Zekharia, Malakhi','Les prophètes Haggaï, Zekharia et Malakhi','קבר הנביאים חגי זכריה ומלאכי','Mont des Oliviers',31.7762,35.2416,'',
+'Les trois derniers prophètes, à l\'époque du retour de Babylone et de la construction du Second Temple. Une tradition ancienne leur attribue cette grotte funéraire taillée dans la roche.',
+'','מערת הנביאים הר הזיתים','cave'],
+['jl','Houlda HaNeviah','Houlda HaNeviah','חולדה הנביאה','Sommet du mont des Oliviers',31.7792,35.2450,'',
+'Prophétesse au temps du roi Yoshiyahou. Quand on retrouva le livre de la Torah dans le Temple, c\'est elle que le roi fit consulter.',
+'','קבר חולדה הנביאה הר הזיתים','dome:w'],
+['jl','Sanhedria','Kivrei HaSanhedrin et Rav Ovadia Yossef','קברי הסנהדרין, הרב עובדיה יוסף','Sanhedria',31.7990,35.2215,'Rav Ovadia · 3 Heshvan',
+'Des grottes funéraires de l\'époque du Second Temple, ornées de façades sculptées, que la tradition attribue aux membres du Sanhédrin. Tout près, au cimetière de Sanhedria, repose Rav Ovadia Yossef (1920-2013), Rishon LeTsion et auteur du Yabia Omer.',
+'','קבר הרב עובדיה יוסף סנהדריה','cave'],
+['jl','Har HaMenouhot','Har HaMenouhot','הר המנוחות','Givat Shaoul',31.7985,35.1795,'',
+'Le grand cimetière de Jérusalem, où reposent de nombreux grands rabbins du siècle dernier : Rav Elyashiv, Rav Shlomo Zalman Auerbach, le kabbaliste Rav Itzhak Kadouri et Rav Mordekhaï Eliyahou.',
+'','הר המנוחות ירושלים','graves:w'],
+['jl','Shmouel HaNavi','Shmouel HaNavi','שמואל הנביא','Nabi Samwil',31.8336,35.1832,'28 Iyar',
+'Le dernier des Juges, le prophète qui oignit Shaoul puis David. Sa mère Hanna, qui priait en silence pour avoir un enfant, est le modèle de la prière dans le Talmud.',
+'Parc national, sur la colline au nord de Jérusalem.','קבר שמואל הנביא','tower'],
+['ys','Kever Rachel','Kever Rachel Imenou','קבר רחל אמנו','Entrée de Bethléem',31.7193,35.2022,'11 Heshvan',
+'Rachel, épouse de Yaakov, mourut en donnant naissance à Binyamin et fut enterrée sur le chemin d\'Efrat. Le prophète Yirmiyahou la décrit pleurant ses enfants partis en exil.',
+'Accès par bus protégé depuis Jérusalem.','קבר רחל','dome:w'],
+['ys','Me\'arat HaMakhpela','Me\'arat HaMakhpela','מערת המכפלה','Hébron',31.5247,35.1107,'',
+'La grotte qu\'Avraham acheta à Efron le Hittite pour enterrer Sarah. Y reposent Avraham et Sarah, Itzhak et Rivka, Yaakov et Léa. Le grand édifice qui la recouvre date de l\'époque d\'Hérode.',
+'Accès par Kiryat Arba.','מערת המכפלה','herod'],
+['ys','Avner ben Ner','Avner ben Ner','אבנר בן נר','Hébron',31.5256,35.1118,'',
+'Chef de l\'armée du roi Shaoul, tué par Yoav à Hébron. Le roi David suivit son cercueil en pleurant.',
+'Tout près de la Makhpela.','קבר אבנר בן נר חברון','dome:w'],
+['ys','Yishaï & Routh','Yishaï et Routh','ישי ורות','Tel Roumeida, Hébron',31.5244,35.1043,'',
+'Yishaï, père du roi David, et Routh la Moabite, qui rejoignit le peuple juif et devint l\'arrière-grand-mère de David.',
+'','קבר ישי ורות חברון','dome:w'],
+['ys','Otniel ben Kenaz','Otniel ben Kenaz','עתניאל בן קנז','Hébron',31.5330,35.0980,'',
+'Le premier des Juges d\'Israël, de la famille de Kalev. Il conquit Kiryat Sefer et délivra le peuple pendant quarante ans.',
+'','קבר עתניאל בן קנז חברון','dome:w'],
+['ys','Kever Yossef','Kever Yossef','קבר יוסף','Shekhem',32.2132,35.2853,'',
+'Yossef demanda que ses ossements soient remontés d\'Égypte. Les enfants d\'Israël les enterrèrent à Shekhem, dans le champ que Yaakov avait acheté.',
+'Seulement lors de visites nocturnes coordonnées avec l\'armée.','קבר יוסף','dome:w'],
+['ys','Yehoshoua & Kalev','Yehoshoua bin Noun et Kalev ben Yefouné','יהושע בן נון וכלב בן יפונה','Kifl Haris',32.1210,35.1530,'26 Nissan',
+'Yehoshoua, successeur de Moshe, fit entrer le peuple dans le pays ; il fut enterré à Timnat-Serah, que la tradition identifie à Kifl Haris. Kalev fut, avec lui, l\'un des deux explorateurs restés fidèles.',
+'Visites coordonnées avec l\'armée, surtout autour de la hiloula.','קבר יהושע בן נון כפל חארס','dome:w'],
+['ys','Elazar & Pinhas','Elazar HaCohen, Pinhas et Itamar','אלעזר הכהן, פנחס, איתמר','Awarta',32.1640,35.2900,'',
+'Elazar, fils d\'Aharon et grand-prêtre après lui, fut enterré « sur la colline de Pinhas son fils ». Pinhas, célèbre pour son zèle, et Itamar, l\'autre fils d\'Aharon, reposent tout près.',
+'Visites coordonnées avec l\'armée.','קבר אלעזר הכהן עוורתא','dome:w'],
+['ng','Baba Sali','Baba Sali, Rabbi Israël Abouhatzeira','בבא סאלי','Netivot',31.4185,34.5870,'4 Chevat',
+'Kabbaliste né en 1889 au Tafilalet, au Maroc, petit-fils de l\'Abir Yaakov. Installé à Netivot en 1970, il recevait des milliers de personnes venues chercher sa bénédiction, jusqu\'à sa mort en 1984.',
+'Le plus grand pèlerinage du sud, ouvert jour et nuit.','קבר הבבא סאלי נתיבות','dome:g'],
+['ng','R. Haïm Houri','Rabbi Haïm Houri','רבי חיים חורי','Vieux cimetière de Beer-Sheva',31.2465,34.7940,'',
+'Kabbaliste de Gabès, en Tunisie, connu pour sa piété et ses bénédictions. Arrivé en Israël en 1955, il mourut deux ans plus tard à Beer-Sheva, où sa tombe attire de nombreux fidèles.',
+'','קבר רבי חיים חורי באר שבע','graves:w']
+];
+/* titres Wikipédia pour la photo de chaque lieu (le premier trouvé gagne) */
+const WP=[
+['he:ציון רבי שמעון בר יוחאי','en:Tomb of Shimon bar Yochai'],['he:קבר הלל ושמאי'],['he:קבר רבי יוחנן הסנדלר'],['he:בית העלמין העתיק בצפת','en:Old Jewish Cemetery, Safed'],['he:קבר רבי יוסי בנאה'],['he:קבר רבי יונתן בן עוזיאל'],['he:קבר רבי יהודה בר אילעאי'],['he:קבר רבי יוסי הגלילי'],['he:קבר שמעיה ואבטליון'],['he:קבר חוני המעגל'],
+['he:קבר הרמב"ם','en:Tomb of Maimonides'],['he:קבר רבי עקיבא','en:Tomb of Rabbi Akiva'],['he:קבר הרמח"ל'],['he:קבר האמהות'],['he:קבר רבי מאיר בעל הנס','en:Tomb of Rabbi Meir'],['he:קבר חבקוק','en:Tomb of Habakkuk'],['he:קבר רבי חנינא בן דוסא'],['he:קבר יונה הנביא'],['he:בית שערים (עיר עתיקה)','en:Beit She\'arim National Park'],['he:בית העלמין זכרון מאיר'],
+['he:קבר בנימין','en:Tomb of Benjamin'],['he:קבר רבן גמליאל'],['he:קבר שמשון ומנוח','en:Tomb of Samson'],['he:קבר דן'],['he:קבר דוד','en:David\'s Tomb'],['he:קבר שמעון הצדיק','en:Tomb of Simeon the Just'],['he:בית הקברות היהודי בהר הזיתים','en:Mount of Olives Jewish Cemetery'],['he:קבר הנביאים','en:Tomb of the Prophets Haggai, Zechariah and Malachi'],['he:קבר חולדה','en:Tomb of Huldah'],['he:קברי הסנהדרין','en:Tombs of the Sanhedrin'],
+['he:הר המנוחות','en:Har HaMenuchot'],['he:קבר שמואל הנביא','en:Nabi Samwil'],['he:קבר רחל','en:Rachel\'s Tomb'],['he:מערת המכפלה','en:Cave of the Patriarchs'],['he:קבר אבנר בן נר','en:Tomb of Abner'],['he:קבר ישי ורות','en:Tomb of Jesse and Ruth'],['he:קבר עתניאל בן קנז','en:Tomb of Othniel Ben Kenaz'],['he:קבר יוסף','en:Joseph\'s Tomb'],['he:קבר יהושע בן נון','en:Kifl Haris'],['he:קבר אלעזר הכהן'],
+['he:קבר הבבא סאלי'],['he:קבר רבי חיים חורי']
+];
+const SK=[['#ffd8b8','#ffb0a0','#f7d36b'],['#cfe3ff','#eaf3ff','#fff3c4'],['#ffb36b','#ffd9a0','#fff1d0'],['#1d2f63','#3a4f8c','#f4f0d8']];
+function scene(t,i,id){
+  const [k,v]=t[11].split(':'),s=SK[i%4],night=i%4===3,u='s'+id;
+  const stone=v==='b'?'#d9e6f7':v==='g'?'#f3e6c8':'#f1e7d3',dome=v==='b'?'#3f78d1':v==='g'?'#d9a63a':'#ece2cd',sh='#c9b48c';
+  let o='';
+  if(k==='dome'){o=`<rect x="146" y="106" width="108" height="56" fill="${stone}"/><rect x="146" y="106" width="108" height="6" fill="${sh}"/><path d="M158 108A42 42 0 0 1 242 108Z" fill="${dome}"/><path d="M200 66v-10" stroke="${sh}" stroke-width="3"/><circle cx="200" cy="54" r="4" fill="${sh}"/><path d="M188 162v-26a12 12 0 0 1 24 0v26Z" fill="#5a4630"/><rect x="160" y="122" width="12" height="16" rx="6" fill="#6b5a40"/><rect x="228" y="122" width="12" height="16" rx="6" fill="#6b5a40"/>`}
+  else if(k==='cave'){o=`<path d="M60 170C90 90 150 70 220 78C290 86 330 120 350 170Z" fill="#cdb98f"/><path d="M60 170C100 110 160 96 220 100C280 104 320 130 350 170Z" fill="#bea67a"/><path d="M175 170v-38a25 25 0 0 1 50 0v38Z" fill="#3c2f22"/><path d="M168 132h64" stroke="#a88f62" stroke-width="5"/>`}
+  else if(k==='graves'){const c=v==='b'?'#3f78d1':'#efe6d2';o=`<path d="M0 170L0 120C120 96 260 84 400 70L400 170Z" fill="#cbb98f"/>`;for(let r=0;r<4;r++)for(let j=0;j<9;j++){const x=18+j*42+(r%2)*20,y=150-r*16-j*3.2;o+=`<rect x="${x}" y="${y}" width="26" height="9" rx="2" fill="${c}" stroke="#9d8a63" stroke-width="1"/>`}}
+  else if(k==='herod'){o=`<rect x="70" y="80" width="260" height="84" fill="#e3d4b2"/>`;for(let j=0;j<11;j++)o+=`<rect x="${78+j*23.5}" y="88" width="9" height="46" fill="#cdb98f"/>`;o+=`<rect x="70" y="134" width="260" height="30" fill="#d6c49d"/><rect x="292" y="40" width="18" height="44" fill="#ece2cd"/><path d="M290 40h22l-11-14Z" fill="#cdb98f"/><rect x="88" y="40" width="18" height="44" fill="#ece2cd"/><path d="M86 40h22l-11-14Z" fill="#cdb98f"/>`}
+  else if(k==='arches'){o=`<rect x="110" y="96" width="180" height="66" fill="#efe5cf"/><rect x="104" y="90" width="192" height="10" fill="#d6c49d"/>`;for(let j=0;j<4;j++)o+=`<path d="M${126+j*40} 162v-34a12 12 0 0 1 24 0v34Z" fill="#6b5a40"/>`;o+=`<path d="M200 90A26 26 0 0 0 174 90Z" fill="#d9a63a" transform="scale(1,-1) translate(0,-180)"/>`}
+  else if(k==='tower'){o=`<rect x="140" y="112" width="96" height="50" fill="#efe5cf"/><path d="M152 114A36 36 0 0 1 224 114Z" fill="#e5dac2"/><rect x="250" y="52" width="20" height="110" fill="#efe5cf"/><rect x="246" y="70" width="28" height="6" fill="#d6c49d"/><path d="M248 52h24l-12-18Z" fill="#cdb98f"/><path d="M176 162v-22a12 12 0 0 1 24 0v22Z" fill="#5a4630"/>`}
+  else if(k==='trees'){o=`<rect x="150" y="118" width="100" height="44" fill="#efe5cf"/><path d="M144 120h112l-12-16H156Z" fill="#c4a96f"/><path d="M190 162v-22a10 10 0 0 1 20 0v22Z" fill="#5a4630"/>`;for(const [x,y,r] of [[110,120,30],[290,116,34],[84,138,22],[322,140,24]])o+=`<rect x="${x-3}" y="${y}" width="6" height="${168-y}" fill="#6b5233"/><circle cx="${x}" cy="${y}" r="${r}" fill="#6f8a4c"/><circle cx="${x+r*.4}" cy="${y-r*.3}" r="${r*.6}" fill="#89a35f"/>`}
+  const olive=k!=='trees'?[[46,140,20],[354,146,18]].map(([x,y,r])=>`<rect x="${x-2}" y="${y}" width="4" height="${170-y}" fill="#6b5233"/><circle cx="${x}" cy="${y}" r="${r}" fill="#7d955a"/><circle cx="${x+6}" cy="${y-7}" r="${r*.6}" fill="#94ab6c"/>`).join(''):'';
+  return `<svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${s[0]}"/><stop offset="1" stop-color="${s[1]}"/></linearGradient></defs><rect width="400" height="200" fill="url(#${u})"/><circle cx="${night?320:300}" cy="${night?46:56}" r="${night?14:22}" fill="${s[2]}"/>${night?'<circle cx="80" cy="30" r="1.6" fill="#fff"/><circle cx="140" cy="54" r="1.2" fill="#fff"/><circle cx="230" cy="24" r="1.4" fill="#fff"/>':''}<path d="M0 132C80 110 150 118 230 104S360 100 400 110V200H0Z" fill="${night?'#4a557a':'#d8c7a0'}" opacity=".7"/>${o}${olive}<path d="M0 162C120 156 280 158 400 164V200H0Z" fill="${night?'#7d7258':'#cdb88a'}"/><path d="M0 176C140 170 260 172 400 178V200H0Z" fill="${night?'#6a604a':'#bfa877'}"/></svg>`;
+}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(_){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}}};
+const toast=(m,ms=2600)=>{const t=$('toast');t.textContent=m;t.style.opacity=1;clearTimeout(toast.h);if(ms)toast.h=setTimeout(()=>t.style.opacity=0,ms)};
+$('sub').textContent=T.length+' lieux saints, de Meron à Netivot';
+
+/* carte */
+const map=L.map('map',{zoomControl:false,attributionControl:true,minZoom:7,maxZoom:18}).setView([32.25,35.1],8);
+L.control.zoom({position:'topright'}).addTo(map);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'}).addTo(map);
+const cluster=L.markerClusterGroup({showCoverageOnHover:false,maxClusterRadius:42,spiderfyOnMaxZoom:true,iconCreateFunction:c=>L.divIcon({html:`<span class="cl">${c.getChildCount()}</span>`,className:'',iconSize:[42,42]})});
+const icon=L.divIcon({html:'<span class="pn"></span>',className:'pw',iconSize:[30,30],iconAnchor:[15,38],tooltipAnchor:[14,-22]});
+const M=T.map((t,i)=>{const m=L.marker([t[5],t[6]],{icon,title:t[2],keyboard:true});m.bindTooltip(t[1],{permanent:true,direction:'right',className:'tt'});m.on('click',()=>open(i,false));return m});
+let reg='all',sel=-1,me=null,meMarker=null;
+function showRegion(){cluster.clearLayers();cluster.addLayers(M.filter((m,i)=>reg==='all'||T[i][0]===reg))}
+map.addLayer(cluster);showRegion();
+const tips=()=>map.getContainer().classList.toggle('notips',map.getZoom()<12);
+map.on('zoomend',tips);tips();
+map.on('click',()=>{if($('sheet').classList.contains('open'))close()});
+
+/* photos Wikipédia */
+let photos=store.get('kv-photos-v1')||{};
+async function loadPhotos(){
+  if(photos._t&&Date.now()-photos._t<7*864e5)return;
+  const want={he:new Set(),en:new Set()};WP.forEach(c=>c.forEach(s=>{const [l,t]=[s.slice(0,2),s.slice(3)];want[l].add(t)}));
+  const found={};
+  for(const l of['he','en']){
+    const list=[...want[l]];
+    for(let k=0;k<list.length;k+=40){
+      const part=list.slice(k,k+40);
+      try{
+        const u=`https://${l}.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=pageimages&piprop=thumbnail|name&pithumbsize=900&titles=`+encodeURIComponent(part.join('|'));
+        const j=await (await fetch(u)).json(),q=j.query||{},pages=Object.values(q.pages||{});
+        for(const t of part){let x=t;for(const n of q.normalized||[])if(n.from===x)x=n.to;for(const r of q.redirects||[])if(r.from===x)x=r.to;
+          const p=pages.find(p=>p.title===x);if(p&&p.thumbnail&&/\.(jpe?g|png|webp)$/i.test(p.pageimage||''))found[l+':'+t]={src:p.thumbnail.source,file:p.pageimage,lang:l,page:x}}
+      }catch(_){}
+    }
+  }
+  const out={_t:Date.now()};WP.forEach((c,i)=>{for(const s of c)if(found[s]){out[i]=found[s];break}});
+  if(Object.keys(out).length>1){photos=out;store.set('kv-photos-v1',out);renderList()}
+}
+const thumb=(i,id)=>photos[i]?`<img src="${esc(photos[i].src)}" alt="" loading="lazy">`:scene(T[i],i,id);
+
+/* distance */
+const km=(a,b,c,d)=>{const r=Math.PI/180,x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;return 12742*Math.asin(Math.sqrt(x))};
+const dist=i=>me?km(me[0],me[1],T[i][5],T[i][6]):null;
+const fmt=d=>d<1?Math.round(d*1000)+' m':d<10?d.toFixed(1).replace('.',',')+' km':Math.round(d)+' km';
+
+/* fiche */
+const sh=$('sheet');
+const IC={nav:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-8-8 18-2-8z"/></svg>',share:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13M7 8l5-5 5 5M5 14v6h14v-6"/></svg>'};
+function open(i,fly){
+  sel=i;const t=T[i],q=encodeURIComponent(t[10]),d=dist(i),ph=photos[i];
+  M.forEach((m,k)=>{const el=m.getElement();if(el)el.classList.toggle('on',k===i)});
+  sh.innerHTML=`<div class="grab"><button class="x" id="cx" aria-label="Fermer">×</button></div>
+  <div class="hero">${ph?`<img src="${esc(ph.src)}" alt="Photo : ${esc(t[2])}"><a class="cr" href="https://${ph.lang}.wikipedia.org/wiki/File:${encodeURIComponent(ph.file)}" target="_blank" rel="noopener">Photo : Wikipédia</a>`:scene(t,i,'h'+i)+'<span class="cr">Illustration</span>'}</div>
+  <div class="bd"><div class="rg">${esc(R[t[0]])}</div><h2>${esc(t[2])}</h2><div class="he" dir="rtl" lang="he">${esc(t[3])}</div>
+  <div class="facts"><span>${esc(t[4])}</span>${d!=null?`<span class="km">À ${fmt(d)} de toi</span>`:''}${t[7]?`<span class="hl">Hiloula · ${esc(t[7])}</span>`:''}</div>
+  <p>${esc(t[8])}</p>${t[9]?`<p class="note">${esc(t[9])}</p>`:''}
+  <div class="go"><a class="wz" href="https://waze.com/ul?q=${q}&navigate=yes" target="_blank" rel="noopener">${IC.nav}Itinéraire Waze</a>
+  <a href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">Google Maps</a><button id="shr">${IC.share}Partager</button></div></div>`;
+  const img=sh.querySelector('.hero img');if(img)img.onerror=()=>{img.parentElement.innerHTML=scene(t,i,'h'+i)+'<span class="cr">Illustration</span>'};
+  sh.classList.add('open');sh.scrollTop=0;$('toast').style.opacity=0;
+  $('cx').onclick=close;$('shr').onclick=()=>share(i);
+  history.replaceState(null,'','#k'+i);
+  if(fly)cluster.zoomToShowLayer(M[i],()=>map.flyTo([t[5],t[6]],Math.max(map.getZoom(),14),{duration:.8}));
+}
+function close(){sh.classList.remove('open');sel=-1;M.forEach(m=>{const el=m.getElement();if(el)el.classList.remove('on')});history.replaceState(null,'',location.pathname)}
+async function share(i){
+  const t=T[i],url=location.origin+location.pathname+'#k'+i,text=`${t[2]} — ${t[4]}`;
+  try{if(navigator.share){await navigator.share({title:t[2],text,url});return}await navigator.clipboard.writeText(url);toast('Lien copié')}catch(_){}
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){close();lp.classList.remove('open')}});
+
+/* régions */
+const chips=$('chips');
+chips.innerHTML=[['all','Tout Israël'],...Object.entries(R)].map(([k,v])=>`<button data-r="${k}" aria-pressed="${k==='all'}">${esc(v)}</button>`).join('');
+chips.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;reg=b.dataset.r;
+  chips.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  showRegion();const ll=T.filter(t=>reg==='all'||t[0]===reg).map(t=>[t[5],t[6]]);
+  map.flyToBounds(ll,{padding:[40,40],maxZoom:14,duration:.8});renderList();
+});
+
+/* liste */
+const lp=$('lp'),gq=$('q'),groups=$('groups');
+function item(t,i){const d=dist(i);return `<button class="it" data-i="${i}"><span class="th">${thumb(i,'t'+i)}</span><span><b>${esc(t[2])}</b><i>${esc(t[4])}${t[7]?' · '+esc(t[7]):''}</i></span>${d!=null?`<span class="d">${fmt(d)}</span>`:'<span></span>'}</button>`}
+function renderList(){
+  const s=gq.value.trim().toLowerCase(),ok=(t)=>!s||(t[2]+' '+t[3]+' '+t[4]+' '+t[1]).toLowerCase().includes(s);
+  let html;
+  if(me){
+    $('lt').textContent='Les plus proches';
+    const items=T.map((t,i)=>[t,i]).filter(([t])=>ok(t)).sort((a,b)=>dist(a[1])-dist(b[1]));
+    html=items.length?`<div class="grp">${items.map(([t,i])=>item(t,i)).join('')}</div>`:'';
+  }else{
+    $('lt').textContent='Tous les lieux';
+    html=Object.entries(R).filter(([k])=>reg==='all'||k===reg).map(([k,v])=>{
+      const items=T.map((t,i)=>[t,i]).filter(([t])=>t[0]===k&&ok(t));
+      return items.length?`<div class="grp"><h3>${esc(v)}</h3>${items.map(([t,i])=>item(t,i)).join('')}</div>`:'';
+    }).join('');
+  }
+  groups.innerHTML=(html||'<p class="empty">Aucun lieu ne correspond.</p>')+'<p class="foot">Les épingles sont placées de façon approximative et beaucoup d\'emplacements reposent sur la tradition. Le bouton Waze cherche le lieu par son nom hébreu. Les photos viennent de Wikipédia ; quand il n\'y en a pas, un dessin les remplace. Distances à vol d\'oiseau.</p>';
+}
+gq.addEventListener('input',renderList);
+groups.addEventListener('click',e=>{const b=e.target.closest('.it');if(!b)return;lp.classList.remove('open');open(+b.dataset.i,true)});
+$('openList').onclick=()=>{lp.classList.add('open');close()};
+$('closeList').onclick=()=>lp.classList.remove('open');
+
+/* près de moi */
+$('near').onclick=()=>{
+  if(!navigator.geolocation){toast('La localisation n\'est pas disponible sur cet appareil');return}
+  toast('Recherche de ta position…',0);
+  navigator.geolocation.getCurrentPosition(p=>{
+    me=[p.coords.latitude,p.coords.longitude];
+    if(meMarker)meMarker.setLatLng(me);else meMarker=L.marker(me,{icon:L.divIcon({html:'<span class="me"></span>',className:'',iconSize:[18,18]}),zIndexOffset:1000,interactive:false}).addTo(map);
+    const near=T.map((t,i)=>i).sort((a,b)=>dist(a)-dist(b)).slice(0,3);
+    reg='all';chips.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.r==='all'));showRegion();
+    map.flyToBounds([me,...near.map(i=>[T[i][5],T[i][6]])],{padding:[50,50],maxZoom:14,duration:.9});
+    toast(`Le plus proche : ${T[near[0]][1]}, à ${fmt(dist(near[0]))}`,4000);
+    renderList();if(sel>=0)open(sel,false);
+  },err=>toast(err.code===1?'Autorise la localisation dans les réglages du navigateur':'Position introuvable, réessaie',3500),{enableHighAccuracy:true,timeout:12000,maximumAge:60000});
+};
+
+/* installation */
+let deferred=null;const inst=$('inst'),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;if(!store.get('kv-inst-no'))inst.classList.add('show')});
+if(ios&&!standalone&&!store.get('kv-inst-no')){$('instTxt').textContent='Touche le bouton Partager de Safari, puis « Sur l\'écran d\'accueil ».';$('instOk').textContent='OK';setTimeout(()=>inst.classList.add('show'),2500)}
+$('instOk').onclick=async()=>{inst.classList.remove('show');if(deferred){deferred.prompt();await deferred.userChoice;deferred=null}else store.set('kv-inst-no',1)};
+$('instNo').onclick=()=>{inst.classList.remove('show');store.set('kv-inst-no',1)};
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+/* démarrage */
+renderList();
+const h=location.hash.match(/^#k(\d+)$/);if(h&&T[+h[1]])setTimeout(()=>open(+h[1],true),300);
+loadPhotos().then(()=>{if(sel>=0&&photos[sel]&&!sh.querySelector('.hero img'))open(sel,false)});
+}
+</script>
+</body>
+</html>
