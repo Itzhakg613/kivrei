@@ -267,7 +267,10 @@ const T=[
 'Le plus grand pèlerinage du sud, ouvert jour et nuit.','קבר הבבא סאלי נתיבות','dome:g'],
 ['ng','R. Haïm Houri','Rabbi Haïm Houri','רבי חיים חורי','Vieux cimetière de Beer-Sheva',31.2465,34.7940,'',
 'Kabbaliste de Gabès, en Tunisie, connu pour sa piété et ses bénédictions. Arrivé en Israël en 1955, il mourut deux ans plus tard à Beer-Sheva, où sa tombe attire de nombreux fidèles.',
-'','קבר רבי חיים חורי באר שבע','graves:w']
+'','קבר רבי חיים חורי באר שבע','graves:w'],
+['jl','Ben Ich Haï','Le Ben Ich Haï, Rabbi Yossef Haïm de Bagdad','הבן איש חי, רבי יוסף חיים מבגדאד','Mont des Oliviers (tradition discutée)',31.7776,35.2404,'13 Eloul',
+'Rabbi Yossef Haïm (1834-1909), guide de la communauté de Bagdad et auteur du Ben Ich Haï, le grand livre de halakha de nombreuses familles séfarades. La tradition la plus répandue dit qu\'il fut enterré à Bagdad. Selon une autre, gardée secrète pendant des décennies, son corps fut amené à Jérusalem et enterré au mont des Oliviers, où une pierre tombale porte son nom.',
+'L\'emplacement est discuté. La tombe du mont des Oliviers se trouve, selon cette tradition, sur la pente face au mont du Temple, en face de la yeshiva Porat Yossef.','קבר הבן איש חי הר הזיתים','graves:w']
 ];
 /* titres Wikipédia pour la photo de chaque lieu (le premier trouvé gagne) */
 const WP=[
@@ -275,7 +278,7 @@ const WP=[
 ['he:קבר הרמב"ם','en:Tomb of Maimonides'],['he:קבר רבי עקיבא','en:Tomb of Rabbi Akiva'],['he:קבר הרמח"ל'],['he:קבר האמהות'],['he:קבר רבי מאיר בעל הנס','en:Tomb of Rabbi Meir'],['he:קבר חבקוק','en:Tomb of Habakkuk'],['he:קבר רבי חנינא בן דוסא'],['he:קבר יונה הנביא'],['he:בית שערים (עיר עתיקה)','en:Beit She\'arim National Park'],['he:בית העלמין זכרון מאיר'],
 ['he:קבר בנימין','en:Tomb of Benjamin'],['he:קבר רבן גמליאל'],['he:קבר שמשון ומנוח','en:Tomb of Samson'],['he:קבר דן'],['he:קבר דוד','en:David\'s Tomb'],['he:קבר שמעון הצדיק','en:Tomb of Simeon the Just'],['he:קבר האור החיים','he:בית הקברות היהודי בהר הזיתים','en:Mount of Olives Jewish Cemetery'],['he:בית הקברות היהודי בהר הזיתים','en:Mount of Olives Jewish Cemetery'],['he:קבר הנביאים','en:Tomb of the Prophets Haggai, Zechariah and Malachi'],['he:קבר חולדה','en:Tomb of Huldah'],['he:קברי הסנהדרין','en:Tombs of the Sanhedrin'],
 ['he:הר המנוחות','en:Har HaMenuchot'],['he:קבר שמואל הנביא','en:Nabi Samwil'],['he:קבר רחל','en:Rachel\'s Tomb'],['he:מערת המכפלה','en:Cave of the Patriarchs'],['he:קבר אבנר בן נר','en:Tomb of Abner'],['he:קבר ישי ורות','en:Tomb of Jesse and Ruth'],['he:קבר עתניאל בן קנז','en:Tomb of Othniel Ben Kenaz'],['he:קבר יוסף','en:Joseph\'s Tomb'],['he:קבר יהושע בן נון','en:Kifl Haris'],['he:קבר אלעזר הכהן'],
-['he:קבר הבבא סאלי'],['he:קבר רבי חיים חורי']
+['he:קבר הבבא סאלי'],['he:קבר רבי חיים חורי'],[]
 ];
 const SK=[['#ffd8b8','#ffb0a0','#f7d36b'],['#cfe3ff','#eaf3ff','#fff3c4'],['#ffb36b','#ffd9a0','#fff1d0'],['#1d2f63','#3a4f8c','#f4f0d8']];
 function scene(t,i,id){
@@ -314,7 +317,7 @@ map.on('click',()=>{if($('sheet').classList.contains('open'))close()});
 
 /* photos Wikipédia */
 const BAD=['Akiva.png','C+B-Tombs-Fig3-TombOfTheProphets.PNG','PikiWiki_Israel_48838_Religion_in_Israel.jpg','NiniveNabiYunisOutside.jpg'];
-let photos=store.get('kv-photos-v3')||{};
+let photos=store.get('kv-photos-v4')||{};
 async function loadPhotos(){
   if(photos._t&&Date.now()-photos._t<7*864e5)return;
   const want={he:new Set(),en:new Set()};WP.forEach(c=>c.forEach(s=>{const [l,t]=[s.slice(0,2),s.slice(3)];want[l].add(t)}));
@@ -332,7 +335,7 @@ async function loadPhotos(){
     }
   }
   const out={_t:Date.now()};WP.forEach((c,i)=>{for(const s of c)if(found[s]){out[i]=found[s];break}});
-  if(Object.keys(out).length>1){photos=out;store.set('kv-photos-v3',out);renderList()}
+  if(Object.keys(out).length>1){photos=out;store.set('kv-photos-v4',out);renderList()}
 }
 const thumb=(i,id)=>photos[i]?`<img src="${esc(photos[i].src)}" alt="" loading="lazy">`:scene(T[i],i,id);
 
@@ -380,7 +383,7 @@ chips.addEventListener('click',e=>{
 /* liste */
 const lp=$('lp'),gq=$('q'),groups=$('groups');
 const norm=x=>x.normalize('NFD').replace(/[\u0300-\u036f\u0591-\u05c7]/g,'').toLowerCase().replace(/kh|ch/g,'h').replace(/[\s'"’׳״\-.,]/g,'').replace(/הקדוש|hakadosh|hakodesh/g,'');
-const AL={};T.forEach((t,i)=>{if(/Ohr HaHa/.test(t[1]))AL[i]='Or Hahaim Orahaim Rabbi Haim ben Attar אור החיים רבי חיים בן עטר';if(t[1]==='Rashbi')AL[i]='Shimon bar Yohai Rabbi Shimon רשבי';if(t[1]==='Kabbalistes de Safed')AL[i]='Ari Arizal Itzhak Louria Yossef Karo Beit Yossef Ramak Cordovero Alkabetz Alshich ארי האריזל';if(t[1]==='Rambam')AL[i]='Maimonide Maimonides Moshe ben Maimon רמבם';if(t[1]==='Baba Sali')AL[i]='Abouhatzeira Abuhatzeira Netivot באבא סאלי';});
+const AL={};T.forEach((t,i)=>{if(/Ohr HaHa/.test(t[1]))AL[i]='Or Hahaim Orahaim Rabbi Haim ben Attar אור החיים רבי חיים בן עטר';if(t[1]==='Rashbi')AL[i]='Shimon bar Yohai Rabbi Shimon רשבי';if(t[1]==='Kabbalistes de Safed')AL[i]='Ari Arizal Itzhak Louria Yossef Karo Beit Yossef Ramak Cordovero Alkabetz Alshich ארי האריזל';if(t[1]==='Rambam')AL[i]='Maimonide Maimonides Moshe ben Maimon רמבם';if(t[1]==='Ben Ich Haï')AL[i]='Ben Ish Hai Ben Ish Chai Ben Ich Hai Yossef Haim Yosef Chaim Bagdad Baghdad בן איש חי יוסף חיים בבלי';if(t[1]==='Baba Sali')AL[i]='Abouhatzeira Abuhatzeira Netivot באבא סאלי';});
 function item(t,i){const d=dist(i);return `<button class="it" data-i="${i}"><span class="th">${thumb(i,'t'+i)}</span><span><b>${esc(t[2])}</b><i>${esc(t[4])}${t[7]?' · '+esc(t[7]):''}</i></span>${d!=null?`<span class="d">${fmt(d)}</span>`:'<span></span>'}</button>`}
 function renderList(){
   const s=norm(gq.value),ok=(t)=>!s||norm(t[2]+' '+t[3]+' '+t[4]+' '+t[1]+' '+(AL[T.indexOf(t)]||'')).includes(s);
